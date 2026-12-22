@@ -6,6 +6,7 @@ import type { createMiniature } from "./miniature";
 export function Gallery({ initial, visit }: { initial: Model; visit: (model: Model) => void }) {
   const studio = useStudio()!;
   const [model, setModel] = useState(initial);
+  const active = models.findIndex(m => m.id === model.assetId);
   const host = useRef<HTMLDivElement>(null);
   const controls = useRef<ReturnType<typeof createMiniature> | null>(null);
   const [message, setMessage] = useState("Loading miniature…");
@@ -64,7 +65,7 @@ export function Gallery({ initial, visit }: { initial: Model; visit: (model: Mod
         <section className="theatre">
           <div className="theatre-title">
             <span>
-              {model.chapter === "bestiary" ? "Bestiary" : "Armory"} · {models.indexOf(model) + 1} / {models.length}
+              {model.chapter === "bestiary" ? "Bestiary" : "Armory"} · {active + 1} / {models.length}
             </span>
             <h3>{model.name}</h3>
           </div>
@@ -122,7 +123,7 @@ export function Gallery({ initial, visit }: { initial: Model; visit: (model: Mod
         </section>
         <nav className="model-list scrollbar-thin" aria-label="Miniatures">
           {models.map((m) => (
-            <button key={m.id} aria-pressed={model === m} onClick={() => setModel(m)}>
+            <button key={m.id} aria-pressed={model.assetId === m.id} onClick={() => setModel(m)}>
               <Art chapter={m.chapter} id={m.id} small />
               <span>{m.name}</span>
             </button>

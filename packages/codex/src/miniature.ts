@@ -25,6 +25,7 @@ function disposeTree(root: THREE.Object3D) {
 type CameraView = { position: THREE.Vector3; target: THREE.Vector3 };
 type PreviewOptions = {
   url?: string;
+  onSize?: (bytes: number, triangles: number) => void;
   onMove?: (view: CameraView) => void;
 };
 
@@ -121,11 +122,23 @@ export function createMiniature(host: HTMLElement, model: Model, status: (value:
     const w = host.clientWidth,
       h = host.clientHeight;
     if (!w || !h) return;
+    const previousAspect = camera.aspect;
     renderer.setSize(w, h, false);
     camera.aspect = w / h;
     camera.setViewOffset(w, h, 0, Math.round(0.042 * h), w, h);
     camera.updateProjectionMatrix();
-    reset();
+    if (loaded && preview?.onSize) {
+      // Keep a close-up or a manually chosen angle when the comparison layout changes.
+      const [, , distance, fit] = model.view;
+      const radius = Math.max(distance, fit / camera.aspect);
+      const ratio = radius / Math.max(distance, fit / previousAspect);
+      following = true;
+      controls.maxDistance = radius * 2;
+      camera.position.sub(controls.target).multiplyScalar(ratio).add(controls.target);
+      controls.update();
+      following = false;
+      draw();
+    } else reset();
   };
   const observer = new ResizeObserver(resize);
   observer.observe(host);
@@ -135,14 +148,15 @@ export function createMiniature(host: HTMLElement, model: Model, status: (value:
   const lost = () => status("3D paused. Reopen the viewer to try again.");
   canvas.addEventListener("webglcontextlost", lost);
   async function load() {
-    const response = await fetch(preview?.url ?? `./models/${model.id}.glb`, { signal: controller.signal });
+    const response = await fetch(preview?.url ?? `./models/${model.assetId}.glb`, { signal: controller.signal });
     if (!response.ok) throw Error("Missing model");
     const loader = new GLTFLoader();
-    if (model.chapter === "bestiary" && !preview?.url) {
+    if (model.chapter === "bestiary") {
       const { MeshoptDecoder } = await import("three/addons/libs/meshopt_decoder.module.js");
       loader.setMeshoptDecoder(MeshoptDecoder);
     }
-    const gltf = await loader.parseAsync(await response.arrayBuffer(), "");
+    const data = await response.arrayBuffer();
+    const gltf = await loader.parseAsync(data, "");
     const figure = gltf.scene;
     if (disposed) {
       disposeTree(figure);
@@ -157,12 +171,15 @@ export function createMiniature(host: HTMLElement, model: Model, status: (value:
     const depth = size.z * scale;
     figure.position.sub(bounds.getCenter(new THREE.Vector3())).multiplyScalar(scale);
     figure.scale.multiplyScalar(scale);
+    let triangles = 0;
     figure.traverse((node) => {
       if (node instanceof THREE.Mesh) {
+        triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count) / 3;
         node.castShadow = !node.material.transparent;
         node.receiveShadow = true;
       }
     });
+    preview?.onSize?.(data.byteLength, triangles);
     scene.add(figure);
     if (model.id === "potion-of-healing") {
       const { createPotion } = await import("./potion");

@@ -1,9 +1,14 @@
 node_modules/
 dist/
 dist-single/
+dist-home/
 *.log
 .DS_Store
 packages/data/raw/
 
 # Local comparison copies of superseded gallery models
 /apps/codex/original-*.glb
+/apps/codex/pages-models/
+
+# Local full-quality creature files for the home build
+/apps/codex/full-models/

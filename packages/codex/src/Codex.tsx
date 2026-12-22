@@ -1,7 +1,7 @@
 import { BrewPage, Workshop } from "./Workshop";
 import { Gallery } from "./Gallery";
 import { Art, Cube, hasViewer, StudioProvider, useStudio, ViewModel } from "./Studio";
-import { models } from "./models";
+import { findModel, models } from "./models";
 import { filterBrews, kinds, makeBrew, summary, type Brew } from "./homebrew";
 import { createContext, Fragment, type MouseEvent, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ClassData, ItemData, MagicItemData, MonsterData, RaceData, SpellData } from "@dnd/shared";
@@ -163,7 +163,8 @@ function Reader({
   useEffect(() => {
     const url = new URL(location.href);
     const chapter = CODEX_CHAPTERS.find(c=>c.id===url.searchParams.get("homebrew"));
-    const model = models.find(m=>m.id===url.searchParams.get("model"));
+    const modelId = url.searchParams.get("model") ?? "";
+    const model = findModel("bestiary", modelId) ?? findModel("armory", modelId);
     if (chapter) open({page:"editor", draft:makeBrew(chapter.id)});
     else if (model && hasViewer()) open({page:"gallery", model});
     else return;

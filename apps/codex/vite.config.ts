@@ -5,11 +5,12 @@ import { VitePWA } from "vite-plugin-pwa";
 import { viteSingleFile } from "vite-plugin-singlefile";
 import { assetReleaseCheck } from "@dnd/assets/release";
 import { fileURLToPath } from "node:url";
-import { readFileSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 /**
- * Two builds from one app:
+ * Web builds use the same model URLs. The home build installs the local masters after Vite finishes.
  *   pnpm build         -> dist/         static site + service worker (deploy anywhere; installable, offline)
+ *   pnpm build:home    -> dist-home/    full-quality creatures for the home server
  *   pnpm build:single  -> dist-single/  one self-contained index.html (open from disk, mail it, keep it)
  */
 const single = process.env.SINGLE === "1";
@@ -39,6 +40,19 @@ export default defineConfig({
   base: "./",
   define: { __CODEX_SINGLE__: JSON.stringify(single) },
   plugins: [
+    {
+      name: "codex-local-masters",
+      configureServer(server) {
+        // In dev the gallery prefers a local master. The comparison page can also request the public copy.
+        server.middlewares.use((req, _res, next) => {
+          const match = /^\/models\/([a-z0-9-]+\.glb)$/.exec(req.url ?? "");
+          if (match && existsSync(new URL("./full-models/" + match[1], import.meta.url))) {
+            req.url = "/full-models/" + match[1];
+          }
+          next();
+        });
+      },
+    },
     react(),
     tailwindcss(),
     // DND_RELEASE=1 refuses a build while placeholders or unreviewed AI art remain.

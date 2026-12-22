@@ -8,6 +8,7 @@
   "scripts": {
     "dev": "pnpm --filter @dnd/codex-app dev",
     "build": "pnpm --filter @dnd/codex-app build",
+    "build:home": "pnpm --filter @dnd/codex-app build --outDir dist-home && tsx tools/miniatures/install-masters.ts",
     "build:single": "pnpm --filter @dnd/codex-app build:single",
     "test": "pnpm -r --if-present test",
     "typecheck": "pnpm -r --if-present typecheck",

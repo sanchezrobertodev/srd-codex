@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { costLabel, entry } from "./entries";
 import { emptyFilters, SPECS } from "./filters";
 import { decodeBook, encodeBook, filterBrews, makeBrew, validateBrew } from "./homebrew";
-import { models, selectedModel } from "./models";
+import { findModel, models, selectedModel } from "./models";
 import { CODEX_CHAPTERS, type CodexChapter } from "./route";
 
 const example = (chapter: CodexChapter) => ({ ...makeBrew(chapter, true), id: "hb-" + chapter });
@@ -27,6 +27,17 @@ describe("Homebrew collection", () => {
     expect(() => validateBrew({ ...wolf, model: "../other" })).toThrow();
     expect(() => validateBrew({ ...wolf, art: "https://example.org/image.png" })).toThrow();
     expect(() => validateBrew({ ...wolf, art: "data:image/svg+xml;base64,AAAA" })).toThrow();
+  });
+  it("shares the illustrated creature mesh without changing a variant's page", () => {
+    for (const [id, assetId] of [
+      ["werewolf-wolf", "wolf"], ["wererat-rat", "giant-rat"],
+      ["giant-rat-diseased", "giant-rat"], ["werebear-bear", "brown-bear"],
+    ] as const) {
+      const model = findModel("bestiary", id);
+      expect(model).toMatchObject({ id, assetId, name: entry("bestiary", id)!.name });
+      expect(model?.view).toEqual(findModel("bestiary", assetId)?.view);
+      expect(findModel("armory", id)).toBeUndefined();
+    }
   });
   it("keeps invalid collections out of storage", () => {
     expect(() => decodeBook("invalid")).toThrow();
