@@ -20,7 +20,7 @@ export const itemById = new Map<string, ArmoryItem>(ARMORY_ITEMS.map((i) => [i.i
 export const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 export const crLabel = (cr: number) => (cr === 0.125 ? "1/8" : cr === 0.25 ? "1/4" : cr === 0.5 ? "1/2" : String(cr));
 export const ordinal = (n: number) => (n === 1 ? "1st" : n === 2 ? "2nd" : n === 3 ? "3rd" : `${n}th`);
-export const costLabel = (gp: number) => (gp >= 1 ? `${gp} gp` : gp >= 0.1 ? `${Math.round(gp * 10)} sp` : `${Math.round(gp * 100)} cp`);
+export const costLabel = (gp: number) => (gp >= 1 ? `${gp} gp` : gp >= 0.1 && Number.isInteger(gp * 10) ? `${gp * 10} sp` : `${Math.round(gp * 100)} cp`);
 export const spellKind = (s: SpellData) => (s.level === 0 ? `${cap(s.school)} cantrip` : `${ordinal(s.level)}-level ${s.school}`);
 export const rarityLabel = (i: MagicItemData) => (i.rarity === "varies" ? "rarity varies" : i.rarity);
 /** A magic item's rarity as a number for sorting: its own, or its lowest form's. Equipment is -1. */

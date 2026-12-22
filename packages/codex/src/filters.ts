@@ -219,25 +219,27 @@ export const BESTIARY: ChapterSpec<MonsterData> = {
 
 const SAVE_NAMES: Record<string, string> = { strength: "str", dexterity: "dex", constitution: "con", intelligence: "int", wisdom: "wis", charisma: "cha" };
 
+type SpellText = Pick<SpellData, "description"> & Partial<Pick<SpellData, "effect">>;
+
 /** The damage types a spell deals: from the engine's effect, or named in its text ("fire damage"). */
-export function spellDamageTypes(s: SpellData): string[] {
+export function spellDamageTypes(s: SpellText): string[] {
   const e = s.effect;
-  if ((e.type === "attack" || e.type === "save" || e.type === "auto-damage") && e.damageType) return [e.damageType];
+  if (e && (e.type === "attack" || e.type === "save" || e.type === "auto-damage") && e.damageType) return [e.damageType];
   const found = new Set<string>();
   for (const m of s.description.matchAll(new RegExp(`\\b(${DAMAGE_TYPES.join("|")}) damage\\b`, "gi"))) found.add(m[1]!.toLowerCase());
   return [...found];
 }
 
 /** The saving throws a spell calls for. */
-export function spellSaves(s: SpellData): string[] {
-  if (s.effect.type === "save") return [s.effect.save];
+export function spellSaves(s: SpellText): string[] {
+  if (s.effect?.type === "save") return [s.effect.save];
   const found = new Set<string>();
   for (const m of s.description.matchAll(/\b(strength|dexterity|constitution|intelligence|wisdom|charisma) saving throw/gi)) found.add(SAVE_NAMES[m[1]!.toLowerCase()]!);
   return [...found];
 }
 
 /** "action", "bonus", "reaction" or "longer" (a minute or more). */
-export function castingKind(s: SpellData): string {
+export function castingKind(s: Pick<SpellData, "castingTime">): string {
   const t = s.castingTime.toLowerCase();
   return t.includes("bonus action") ? "bonus" : t.includes("reaction") ? "reaction" : t.includes("action") ? "action" : "longer";
 }
@@ -285,19 +287,19 @@ export const SPELLBOOK: ChapterSpec<SpellData> = {
 
 /* ---------- The Armory ---------- */
 
-const COST_BANDS: { value: string; label: string; min: number; max: number }[] = [
+export const COST_BANDS: { value: string; label: string; min: number; max: number }[] = [
   { value: "under1", label: "Under 1 gp", min: 0, max: 0.99 },
   { value: "1to10", label: "1–10 gp", min: 1, max: 10 },
   { value: "11to50", label: "11–50 gp", min: 10.01, max: 50 },
   { value: "over50", label: "Over 50 gp", min: 50.01, max: Infinity },
 ];
-const WEIGHT_BANDS: { value: string; label: string; min: number; max: number }[] = [
+export const WEIGHT_BANDS: { value: string; label: string; min: number; max: number }[] = [
   { value: "light", label: "1 lb. or less", min: 0, max: 1 },
   { value: "2to5", label: "2–5 lb.", min: 1.01, max: 5 },
   { value: "6to20", label: "6–20 lb.", min: 5.01, max: 20 },
   { value: "heavy", label: "Over 20 lb.", min: 20.01, max: Infinity },
 ];
-const KIND_ORDER: Record<string, number> = { weapon: 0, armor: 1, gear: 2, magic: 3 };
+export const KIND_ORDER: Record<string, number> = { weapon: 0, armor: 1, gear: 2, magic: 3 };
 const MAGIC_GROUPS: Record<MagicItemData["type"], string> = {
   armor: "Magic armor", weapon: "Magic weapons", potion: "Potions", ring: "Rings", rod: "Rods", scroll: "Scrolls", staff: "Staffs", wand: "Wands", "wondrous item": "Wondrous items",
 };
@@ -384,7 +386,7 @@ export const ARMORY: ChapterSpec<ArmoryItem> = {
   ],
 };
 
-function inBand(bands: readonly { value: string; min: number; max: number }[], value: string, n: number): boolean {
+export function inBand(bands: readonly { value: string; min: number; max: number }[], value: string, n: number): boolean {
   const b = bands.find((x) => x.value === value);
   return !!b && n >= b.min && n <= b.max;
 }

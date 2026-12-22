@@ -1,3 +1,8 @@
+import { BrewPage, Workshop } from "./Workshop";
+import { Gallery } from "./Gallery";
+import { Art, Cube, hasViewer, StudioProvider, useStudio, ViewModel } from "./Studio";
+import { models } from "./models";
+import { filterBrews, kinds, makeBrew, summary, type Brew } from "./homebrew";
 import { createContext, Fragment, type MouseEvent, useCallback, useContext, useEffect, useId, useMemo, useRef, useState, type KeyboardEvent, type ReactNode } from "react";
 import type { ClassData, ItemData, MagicItemData, MonsterData, RaceData, SpellData } from "@dnd/shared";
 import { ABILITIES } from "@dnd/shared";
@@ -9,7 +14,7 @@ import {
   STARTING_GOLD, WEAPON_PROPERTY_TEXT, WEAPON_SPECIAL_TEXT,
 } from "@dnd/data";
 import {
-  cap, chapterName, classById, RACE_ENTRIES, raceById, rarityLabel, type ArmoryItem, crLabel, entry, entryFacts, isSpellcasting, itemById, itemForAction, itemKind, linkRules, monsterById, ordinal, searchCodex, spellById, spellKind,
+  cap, chapterName, matchScore, classById, RACE_ENTRIES, raceById, rarityLabel, type ArmoryItem, crLabel, entry, entryFacts, isSpellcasting, itemById, itemForAction, itemKind, linkRules, monsterById, ordinal, searchCodex, spellById, spellKind,
   type Hit,
 } from "./entries";
 import {
@@ -54,7 +59,7 @@ const sign = (n: number) => (n >= 0 ? `+${n}` : `${n}`);
 function readRoute(fallback: CodexChapter): CodexRoute {
   const r = parseCodexHash(location.hash);
   if (!r) return { chapter: fallback, id: null, filters: "" };
-  return r.id && !entry(r.chapter, r.id) ? { ...r, id: null } : r;
+  return r.id && !r.id.startsWith("hb-") && !entry(r.chapter, r.id) ? { ...r, id: null } : r;
 }
 
 function useCodexRoute(fallback: CodexChapter): CodexRoute {
@@ -97,7 +102,7 @@ function loadRecent(): Recent[] {
 function useRecent(route: CodexRoute): Recent[] {
   const [recent, setRecent] = useState(loadRecent);
   useEffect(() => {
-    if (!route.id) return;
+    if (!route.id || route.id.startsWith("hb-")) return;
     setRecent((list) => {
       const next = [{ chapter: route.chapter, id: route.id! }, ...list.filter((r) => !(r.chapter === route.chapter && r.id === route.id))].slice(0, 8);
       try {
@@ -146,10 +151,31 @@ function Flourish() {
   );
 }
 
-export function Codex({
+export function Codex(props: Parameters<typeof Reader>[0]) {
+  return <StudioProvider><Reader {...props} /></StudioProvider>;
+}
+
+function Reader({
   onClose, initialTab = "bestiary", footer, defaultTheme = "system",
 }: { onClose?: (() => void) | undefined; initialTab?: CodexTab | undefined; footer?: ReactNode; defaultTheme?: CodexTheme | undefined }) {
-  const route = useCodexRoute(initialTab);
+  const { entries, tool, open } = useStudio()!;
+  const requested = useCodexRoute(initialTab);
+  useEffect(() => {
+    const url = new URL(location.href);
+    const chapter = CODEX_CHAPTERS.find(c=>c.id===url.searchParams.get("homebrew"));
+    const model = models.find(m=>m.id===url.searchParams.get("model"));
+    if (chapter) open({page:"editor", draft:makeBrew(chapter.id)});
+    else if (model && hasViewer()) open({page:"gallery", model});
+    else return;
+    url.searchParams.delete(chapter ? "homebrew" : "model");
+    history.replaceState(history.state, "", url);
+  }, [open]);
+  const route = requested.id?.startsWith("hb-") && !entries.some(b=>b.chapter === requested.chapter && b.id === requested.id)
+    ? { ...requested, id:null } : requested;
+  const navigate = (chapter:CodexChapter, id?:string) => {
+    open(null);
+    location.hash = codexHref(chapter,id);
+  };
   const [theme, setTheme] = useState(() => loadTheme(defaultTheme));
   const changeTheme = (t: CodexTheme) => {
     setTheme(t);
@@ -194,6 +220,7 @@ export function Codex({
   // "/" (outside a text field) or Ctrl+K opens the search.
   useEffect(() => {
     const on = (e: globalThis.KeyboardEvent) => {
+      if (document.querySelector("dialog[open]")) return;
       const typing = (e.target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable=true]");
       if ((e.key.toLowerCase() === "k" && (e.ctrlKey || e.metaKey)) || (e.key === "/" && !typing && !e.ctrlKey && !e.metaKey && !e.altKey)) {
         e.preventDefault();
@@ -228,6 +255,11 @@ export function Codex({
           <button className="book-search" onClick={() => setSearching(true)} aria-label="Search the Codex" aria-keyshortcuts="/ Control+K">
             <Glyph name="search" /><span>Search the Codex</span><kbd>/</kbd>
           </button>
+          <button className="binding-tool" aria-label="Homebrew" title="Create and manage homebrew" onClick={()=>open({page:"editor",draft:makeBrew(route.chapter)})}>
+            <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"><path d="M3 21 16 8M6 18l2-8q4-7 14-8l-2 8-5 2h3q-3 5-12 6Z"/></svg>
+            <span>Homebrew</span>
+          </button>
+          {hasViewer() && <button className="binding-tool" aria-label="3D Gallery" title="3D Gallery" onClick={()=>open({page:"gallery",model:models[0]!})}><Cube/><span>3D</span></button>}
           <label className="book-theme" title="Reading theme">
             <Glyph name={theme} />
             <select aria-label="Reading theme" value={theme} onChange={(e) => changeTheme(e.target.value as CodexTheme)}>
@@ -250,6 +282,8 @@ export function Codex({
           })}
         </div>
         {footer}
+        {tool?.page === "editor" && <Workshop initial={tool.draft} navigate={navigate}/>}
+        {tool?.page === "gallery" && <Gallery initial={tool.model} visit={m=>navigate(m.chapter,m.id)}/>}
         {searching && <SearchDialog recent={recent} onClose={() => setSearching(false)} linkTo={linkTo} />}
       </div>
       </div>
@@ -275,14 +309,20 @@ function SearchDialog({ recent, onClose, linkTo }: { recent: Recent[]; onClose: 
   const input = useRef<HTMLInputElement>(null);
   const listId = useId();
   // Before typing: what was opened last, so going back to it is one key away.
+  const { entries } = useStudio()!;
   const groups: { label: string; hits: Hit[] }[] = useMemo(
     () =>
       q.trim()
-        ? searchCodex(q).map((g) => ({ label: chapterName(g.chapter), hits: g.hits }))
+        ? [
+          {label:"Homebrew", hits: entries.filter(b=>matchScore(b.name,q)>=0)
+            .sort((a,b)=>matchScore(a.name,q)-matchScore(b.name,q)).slice(0,8)
+            .map(b=>({chapter:b.chapter,id:b.id,name:b.name,facts:kinds[b.chapter]+" · "+summary(b)}))},
+          ...searchCodex(q).map((g) => ({ label: chapterName(g.chapter), hits: g.hits })),
+        ].filter(g=>g.hits.length)
         : recent.length
           ? [{ label: "Recently opened", hits: recent.slice(0, 6).map((r) => ({ chapter: r.chapter, id: r.id, name: nameOf(r), facts: entryFacts(r.chapter, r.id) })) }]
           : [],
-    [q, recent],
+    [q, recent, entries],
   );
   const flat = groups.flatMap((g) => g.hits);
   useEffect(() => input.current?.focus(), []);
@@ -291,7 +331,7 @@ function SearchDialog({ recent, onClose, linkTo }: { recent: Recent[]; onClose: 
     (i: number) => {
       const h = flat[i];
       if (!h) return;
-      location.hash = linkTo(h.chapter, h.id);
+      location.hash = h.id.startsWith("hb-") ? codexHref(h.chapter,h.id) : linkTo(h.chapter, h.id);
       onClose();
     },
     [flat, onClose, linkTo],
@@ -345,7 +385,7 @@ function SearchDialog({ recent, onClose, linkTo }: { recent: Recent[]; onClose: 
                     onClick={() => open(i)}
                   >
                     <span>{h.name}</span>
-                    <span className="whitespace-nowrap text-xs text-stone-500"><IllustratedFacts chapter={h.chapter} id={h.id} text={h.facts} /></span>
+                    <span className="whitespace-nowrap text-xs text-stone-500">{h.id.startsWith("hb-") ? h.facts : <IllustratedFacts chapter={h.chapter} id={h.id} text={h.facts} />}</span>
                   </div>
                 );
               })}
@@ -540,7 +580,10 @@ function ChapterBrowser<T extends Entry>({
   spec, render, selectedId, recent = [], filters, onFilters, view, onView,
 }: ChapterProps & { spec: ChapterSpec<T>; render: (id: string) => ReactNode }) {
   const chapter = spec.chapter;
-  const selected = useChapterSelection(chapter, selectedId);
+  const studio = useStudio();
+  const requested = useChapterSelection(chapter, selectedId);
+  const brew = studio?.entries.find(b=>b.chapter===chapter && b.id===requested);
+  const selected = requested?.startsWith("hb-") && !brew ? null : requested;
   // Used on its own, a chapter keeps its filters and view itself.
   const [ownFilters, setOwnFilters] = useState<FilterState>(() => emptyFilters(spec));
   const [ownView, setOwnView] = useState<ListView>("list");
@@ -551,12 +594,14 @@ function ChapterBrowser<T extends Entry>({
   const linkTo = useContext(LinkContext);
   const rowArt = listShowsArt(chapter);
 
-  const items = useMemo(() => applyFilters(spec, state), [spec, state]);
+  const items = useMemo(() => [
+    ...filterBrews(studio?.entries ?? [],chapter,state), ...applyFilters(spec, state),
+  ],[spec,state,chapter,studio?.entries]);
   const group = groupOf(spec, state);
   const groups = useMemo(() => {
-    const map = new Map<string, T[]>();
+    const map = new Map<string, (T | Brew)[]>();
     for (const it of items) {
-      const k = group ? group(it) : "";
+      const k = "fields" in it ? "Homebrew" : group ? group(it) : "";
       if (!map.has(k)) map.set(k, []);
       map.get(k)!.push(it);
     }
@@ -623,10 +668,10 @@ function ChapterBrowser<T extends Entry>({
                   aria-current={selected === it.id ? "page" : undefined}
                   className={`flex flex-col gap-0.5 rounded-md border p-2 text-sm no-underline ${selected === it.id ? "border-ember-light bg-ember/20 text-stone-100" : "border-slate-700 bg-slate-900/40 text-stone-200 hover:border-slate-500"}`}
                 >
-                  <ArtSlot chapter={chapter} id={it.id} size="thumb" />
+                  {"fields" in it ? <span className="brew-thumb"><Art chapter={chapter} id={it.art} small/>Homebrew</span> : <ArtSlot chapter={chapter} id={it.id} size="thumb" />}
                   <span className="mt-1 font-semibold leading-tight">{it.name}</span>
                   {/* Cards have no group headings, so they say everything (the Armory's long kinds stay short). */}
-                  <span className="text-[11px] text-stone-500">{chapter === "armory" && (it as ArmoryItem).kind !== "magic" ? rowFacts(chapter, state.sort, it) : <IllustratedFacts chapter={chapter} id={it.id} />}</span>
+                  <span className="text-[11px] text-stone-500">{"fields" in it ? summary(it) : chapter === "armory" && (it as ArmoryItem).kind !== "magic" ? rowFacts(chapter, state.sort, it) : <IllustratedFacts chapter={chapter} id={it.id} />}</span>
                 </a>
               ))}
             </div>
@@ -634,7 +679,7 @@ function ChapterBrowser<T extends Entry>({
             groups.map(([g, rows]) => (
               <div key={g}>
                 {g && <div className="index-group sticky top-0 z-10 bg-slate-800 px-3 py-1 font-display text-[11px] uppercase tracking-wider text-ember-light">
-                  <FilterMark chapter={chapter} field={state.sort} value={g} />{g}
+                  {g !== "Homebrew" && <FilterMark chapter={chapter} field={state.sort} value={g} />}{g}
                 </div>}
                 {rows.map((it) => (
                   <a
@@ -646,10 +691,10 @@ function ChapterBrowser<T extends Entry>({
                     className={`codex-tap flex items-center justify-between gap-3 px-3 py-1.5 text-sm no-underline ${selected === it.id ? "bg-ember/25 text-stone-100" : "text-stone-300 hover:bg-slate-700"}`}
                   >
                     <span className="flex min-w-0 items-center gap-2">
-                      {rowArt && <RowArt chapter={chapter} id={it.id} />}
+                      {"fields" in it ? <span className="codex-row-art"><Art chapter={chapter} id={it.art} small/></span> : rowArt && <RowArt chapter={chapter} id={it.id} />}
                       <span className="min-w-0 truncate">{it.name}</span>
                     </span>
-                    <span className="shrink-0 text-[11px] text-stone-500">{rowFacts(chapter, state.sort, it)}</span>
+                    <span className="shrink-0 text-[11px] text-stone-500">{"fields" in it ? summary(it) : rowFacts(chapter, state.sort, it)}</span>
                   </a>
                 ))}
               </div>
@@ -667,7 +712,7 @@ function ChapterBrowser<T extends Entry>({
       </section>
       <section
         ref={page}
-        aria-label={selected ? (entry(chapter, selected)?.name ?? c.name) : c.name}
+        aria-label={selected ? (brew?.name ?? entry(chapter, selected)?.name ?? c.name) : c.name}
         className={`${selected ? "" : "hidden md:block"} codex-page-area scrollbar-thin min-h-0 overflow-y-auto`}
       >
         {selected && (
@@ -680,7 +725,7 @@ function ChapterBrowser<T extends Entry>({
             </div>
           </div>
         )}
-        {selected ? render(selected) : <Landing chapter={chapter} recent={mine} />}
+        {brew ? <BrewPage brew={brew}/> : selected ? <><ViewModel chapter={chapter} id={selected}/>{render(selected)}</> : <Landing chapter={chapter} recent={mine} />}
       </section>
     </div>
   );

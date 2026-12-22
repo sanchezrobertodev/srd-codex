@@ -19,6 +19,29 @@
 - **Light and dark themes**, phone layouts, full keyboard navigation and screen-reader labels (checked against WCAG 2.1 AA with axe).
 - **Works offline**: it's a PWA. Open it once and install it; lists and thumbnails are cached up front, full pictures as you view them.
 
+## Homebrew
+
+1. Open **Homebrew** and choose an entry type. **Use example** fills in an editable starting point for that chapter.
+2. Give your entry a name. Choose an illustration or upload a PNG, JPEG or WebP up to 290 KB. You can also choose a 3D model independently.
+3. Check the live preview (on a phone, tap **Preview**). Select **Save entry** to open your new page. Find it again through search or under **Homebrew** in its chapter.
+4. Use **Homebrew → My entries** to edit, duplicate or export your work. To delete an entry, open it for editing and choose **Delete**.
+
+Entries are saved in the current browser on this site. Opening the same URL on another device requires importing your collection there first. Export a JSON backup before clearing site data or changing sites. **Import JSON** adds new IDs and skips existing ones. The collection holds up to 500 entries, subject to browser storage space.
+
+## 3D gallery
+
+Open **3D** in the toolbar or **View in 3D** on a supported page. Drag to orbit, scroll or pinch to zoom, or choose **Spin**. Choose **Portrait** for a creature or **Detail** for an item to see a close-up. **Reset** restores the starting view. With the model focused, use the arrow keys, +, − and Home. Press Escape to return to the book.
+
+The site loads eight miniatures on demand. The Potion of Healing has moving liquid, reflections and bubbles. Drag to rock the surface. The potion stays still when your device requests reduced motion. The viewer requires WebGL 2. The service worker caches models as you view them. The standalone file omits the viewer. For direct links, use `?model=ancient-red-dragon` or `?homebrew=bestiary`.
+
+To add a miniature, put a self-contained GLB at `apps/codex/public/models/<entry-id>.glb` and add the chapter, entry ID, starting view and close-up in `packages/codex/src/models.ts`. The active source for each model is listed below.
+
+- The Ancient Red Dragon, Knight, Wolf and Mimic use Tripo Studio H3.5 GLBs with 2K textures generated from their Bestiary illustrations. The viewer decodes the compressed meshes and uses the facing angles and camera positions in `models.ts`. Earlier Blender studies remain in `tools/miniatures`.
+- The four items use Blender 5.2 scripts in `tools/miniatures`. Keep `finish.py` alongside the scripts. Run `blender -b --factory-startup --python-exit-code 1 -P tools/miniatures/treasures.py -- longsword shield potion-of-healing lantern-hooded`. Copy the resulting GLBs from beside the script after review. The glass and elixir material names, bottle dimensions and scale in `treasures.py` are paired with `packages/codex/src/potion.ts`.
+- To reproduce the older Tripo v3.1 comparison models, run `node tools/miniatures/prepare-tripo.mjs input.glb output.glb 142000` from the workspace root. This local step reduces the mesh while keeping the original texture maps. Use a triangle budget of 142000 for the Wolf, 167000 for the Mimic, or 212000 with the additional `--smoke` flag for the dragon’s separate plume.
+
+For optional local comparisons, place an earlier GLB at `apps/codex/original-<entry-id>.glb` and open `/knight-compare.html?model=<entry-id>` on the development server. Use the Blender study for the Knight and the v3.1 versions for the other creatures. Both views share the camera controls. The original GLBs stay on the developer’s machine. The comparison page and those files are excluded from the site build.
+
 ## Run it locally
 
 Needs Node 22+ and pnpm 9 (`corepack enable`).
