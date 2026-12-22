@@ -5,6 +5,12 @@ import { fileURLToPath } from "node:url";
 
 const profiles = {
   // Triangle target, colour map edge and normal map edge in pixels.
+  bat: [98000, 2048, 1536],
+  boar: [94000, 2048, 1280],
+  tiger: [94000, 2048, 1280],
+  "dire-wolf": [94000, 2048, 1280],
+  panther: [98000, 2048, 1536],
+  "black-bear": [100000, 2048, 1536],
   goblin: [98000, 2048, 1536],
   skeleton: [98000, 2048, 1536],
   "giant-rat": [94000, 2048, 1280],

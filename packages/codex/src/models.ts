@@ -28,6 +28,12 @@ export const models = [
   model("bestiary", "brown-bear", [63, 5, 6.54, 6.3], [[0.74, 0.36, -0.066], 3.42, 3.55, 67, 5]),
   model("bestiary", "giant-spider", [114, 30, 7.77, 8.16], [[0.64, -0.068, -0.03], 3.34, 3.9, 112, 16]),
   model("bestiary", "owlbear", [71, 7, 8.08, 7.12], [[0.58, 0.55, -0.105], 3.8, 3.9, 77, 4]),
+  model("bestiary", "bat", [65, 2, 5.08, 7.16], [[0.279, -0.159, -0.01], 1.96, 2.22, 69, 0]),
+  model("bestiary", "boar", [44, 5, 5.48, 6.14], [[0.71, 0.155, -0.033], 3.05, 3.56, 59, 4]),
+  model("bestiary", "tiger", [64, 5, 4.84, 5.28], [[0.664, 0.319, -0.015], 2.37, 2.56, 68, 3]),
+  model("bestiary", "dire-wolf", [58, 5, 5.55, 6.85], [[0.726, 0.175, -0.04], 2.52, 2.74, 57, 3]),
+  model("bestiary", "panther", [57, 5, 5.65, 6.24], [[0.729, 0.093, 0.038], 2.68, 2.9, 60, 3]),
+  model("bestiary", "black-bear", [31, 4, 6.28, 6.37], [[0.215, 0.393, 0.757], 3.05, 3.33, 39, 2], 90),
   model("armory", "longsword", [6, 5.9, 7.78, 7.25], [[-0.608, 0.585, 0.01], 3.33, 3.28, 14, 6.7]),
   model("armory", "shield", [9, 6.6, 7.8, 7.36], [[0, 0.012, 0.262], 3.45, 3.27, 26, 7.4]),
   model("armory", "potion-of-healing", [5, 8.9, 7.8, 5.43], [[0, -0.153, 0.18], 4.34, 4.41, 12, 13.2]),
@@ -40,6 +46,9 @@ const variants = new Map([
   ["wererat-rat", "giant-rat"],
   ["werebear-bear", "brown-bear"],
   ["werewolf-wolf", "wolf"],
+  ["vampire-bat", "bat"],
+  ["wereboar-boar", "boar"],
+  ["weretiger-tiger", "tiger"],
 ]);
 export function findModel(chapter: CodexChapter, id: string) {
   const assetId = chapter === "bestiary" ? variants.get(id) ?? id : id;

@@ -32,6 +32,7 @@ describe("Homebrew collection", () => {
     for (const [id, assetId] of [
       ["werewolf-wolf", "wolf"], ["wererat-rat", "giant-rat"],
       ["giant-rat-diseased", "giant-rat"], ["werebear-bear", "brown-bear"],
+      ["vampire-bat", "bat"], ["wereboar-boar", "boar"], ["weretiger-tiger", "tiger"],
     ] as const) {
       const model = findModel("bestiary", id);
       expect(model).toMatchObject({ id, assetId, name: entry("bestiary", id)!.name });

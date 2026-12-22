@@ -4,13 +4,18 @@ import { createMiniature } from "../../../packages/codex/src/miniature";
 import { findModel, models } from "../../../packages/codex/src/models";
 import { artFor } from "@dnd/assets";
 
-const batch = ["goblin", "skeleton", "giant-rat", "brown-bear", "giant-spider", "owlbear"];
+const batches = [
+  { title: "Shared beast forms", ids: ["bat", "boar", "tiger", "dire-wolf", "panther", "black-bear"] },
+  { title: "First encounters", ids: ["goblin", "skeleton", "giant-rat", "brown-bear", "giant-spider", "owlbear"] },
+];
+const previous = models.filter(m => m.chapter === "bestiary" && !batches.some(group => group.ids.includes(m.id)));
+batches.push({ title: "Earlier models", ids: previous.map(m => m.id) });
 const requested = new URLSearchParams(location.search).get("model") ?? "";
-const model = findModel("bestiary", requested) ?? findModel("bestiary", "goblin")!;
+const model = findModel("bestiary", requested) ?? findModel("bestiary", "bat")!;
 const { assetId: id, name } = model;
 document.title = `${name} · Full quality and Pages preview`;
 document.querySelector("h1")!.textContent = name;
-document.querySelector<HTMLAnchorElement>("#gallery")!.href = `./?model=${id}`;
+document.querySelector<HTMLAnchorElement>("#gallery")!.href = `./?model=${model.id}`;
 const img = document.querySelector<HTMLImageElement>("#art")!;
 const art = artFor("monster", id, "page");
 if (art && "src" in art) img.src = art.src;
@@ -19,14 +24,15 @@ img.classList.toggle("tall", id === "knight" || id === "skeleton");
 
 const select = document.querySelector<HTMLSelectElement>("#choose")!;
 const nav = document.querySelector("nav")!;
-for (const title of ["First encounters", "Earlier models"]) {
+for (const { title, ids } of batches) {
   const group = document.createElement("optgroup");
   group.label = title;
-  const ids = title === "First encounters" ? batch : models.filter(m => m.chapter === "bestiary" && !batch.includes(m.id)).map(m => m.id);
+  const active = ids.includes(id);
+  if (active) nav.setAttribute("aria-label", title);
   for (const key of ids) {
     const item = findModel("bestiary", key)!;
     group.append(new Option(item.name, key, key === id, key === id));
-    if (batch.includes(key) !== batch.includes(id)) continue;
+    if (!active) continue;
     const link = document.createElement("a");
     link.href = `?model=${key}`;
     link.textContent = item.name;
@@ -35,7 +41,6 @@ for (const title of ["First encounters", "Earlier models"]) {
   }
   select.append(group);
 }
-nav.setAttribute("aria-label",batch.includes(id) ? "First encounters" : "Earlier models");
 select.addEventListener("change", () => { location.search = "?model=" + select.value; });
 
 const main = document.querySelector("main")!;
