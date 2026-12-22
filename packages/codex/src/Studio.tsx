@@ -1,6 +1,8 @@
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { artFor, isArt } from "@dnd/assets";
 import { ART_KIND } from "./art";
+import { estimatedHeight } from "./scale";
+import { SizePlate } from "./SizePlate";
 import { findModel, type Model } from "./models";
 import { decodeBook, encodeBook, storageKey, type Brew } from "./homebrew";
 import type { CodexChapter } from "./route";
@@ -79,6 +81,7 @@ export function Dialog({
       className={`studio ${className}`}
       aria-label={title}
       onCancel={(e) => {
+        e.stopPropagation();
         e.preventDefault();
         close();
       }}
@@ -118,13 +121,36 @@ export function Cube() {
     </svg>
   );
 }
-export function ViewModel({ chapter, id }: { chapter: CodexChapter; id: string }) {
+type Subject = { chapter: CodexChapter; id: string };
+export function CompareSize({ chapter, id, gallery, pause }: Subject & { gallery?: Model; pause?: () => void }) {
+  const [open, setOpen] = useState(false);
+  const estimate = estimatedHeight(chapter, id);
+  if (!estimate || !hasViewer()) return null;
+  const close = () => setOpen(false);
+  return <>
+    <button type="button" className="folio-button size-button" onClick={() => { pause?.(); setOpen(true); }}>
+      <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" aria-hidden="true">
+        <path d="m2 16 14-14 6 6L8 22Z M5 13l3 3 M8 10l2 2 M11 7l3 3 M14 4l2 2" />
+      </svg>
+      Compare size
+    </button>
+    {open && <Dialog title="Size comparison" className="size-plate" close={close}>
+      <SizePlate chapter={chapter} id={id} model={gallery ?? findModel(chapter, id)}
+        estimate={estimate} start3D={!!gallery} close={close} />
+    </Dialog>}
+  </>;
+}
+
+export function ViewModel({ chapter, id }: Subject) {
   const studio = useStudio();
   const found = findModel(chapter, id);
-  if (!studio || !found || !hasViewer()) return null;
+  if (!studio || !hasViewer() || (!found && !estimatedHeight(chapter, id))) return null;
   return (
-    <button className="view-model" onClick={() => studio.open({ page: "gallery", model: found })}>
-      <Cube /> View in 3D
-    </button>
+    <div className="entry-tools">
+      {found && <button className="view-model" onClick={() => studio.open({ page: "gallery", model: found })}>
+        <Cube /> View in 3D
+      </button>}
+      <CompareSize chapter={chapter} id={id} />
+    </div>
   );
 }

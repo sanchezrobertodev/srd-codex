@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Art, Cube, Dialog, standalone, useStudio } from "./Studio";
+import { Art, CompareSize, Cube, Dialog, standalone, useStudio } from "./Studio";
 import { models, type Model } from "./models";
 import type { createMiniature } from "./miniature";
 
@@ -131,7 +131,8 @@ export function Gallery({ initial, visit }: { initial: Model; visit: (model: Mod
         </nav>
       </div>
       <footer className="studio-foot">
-        <span>Drag to rotate. Scroll or pinch to zoom.</span>
+        <CompareSize chapter={model.chapter} id={model.id} gallery={model} pause={() => setSpin(false)} />
+        <span className="gallery-hint">Drag to rotate. Scroll or pinch to zoom.</span>
         <button className="folio-button primary" onClick={() => visit(model)}>
           Open entry →
         </button>

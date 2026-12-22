@@ -25,6 +25,8 @@ function disposeTree(root: THREE.Object3D) {
 type CameraView = { position: THREE.Vector3; target: THREE.Vector3 };
 type PreviewOptions = {
   url?: string;
+  // A level, orthographic turntable keeps the model at the ruler's height.
+  onScaleAspect?: (widthPerHeight: number) => void;
   onSize?: (bytes: number, triangles: number) => void;
   onMove?: (view: CameraView) => void;
 };
@@ -63,14 +65,24 @@ export function createMiniature(host: HTMLElement, model: Model, status: (value:
 
   const camera = new THREE.PerspectiveCamera(18, 1, 0.02, 70);
   const controls = new OrbitControls(camera, canvas);
+  const plate = preview?.onScaleAspect ? new THREE.OrthographicCamera(-1, 1, 1, -1, 0.01, 100) : null;
   controls.enablePan = false;
   controls.minPolarAngle = 0.09;
   controls.maxPolarAngle = Math.PI * 0.54;
   controls.zoomSpeed = 0.86;
+  if (plate) {
+    controls.minPolarAngle = controls.maxPolarAngle = Math.PI / 2;
+    controls.enableZoom = false;
+  }
   let disposed = false,
     loaded = false;
   const draw = () => {
-    if (loaded && !disposed) renderer.render(scene, camera);
+    if (!loaded || disposed) return;
+    if (plate) {
+      plate.position.copy(camera.position).normalize().multiplyScalar(8);
+      plate.lookAt(0, 0, 0);
+    }
+    renderer.render(scene, plate ?? camera);
   };
   let following = false;
   controls.addEventListener("change", () => {
@@ -127,7 +139,9 @@ export function createMiniature(host: HTMLElement, model: Model, status: (value:
     camera.aspect = w / h;
     camera.setViewOffset(w, h, 0, Math.round(0.042 * h), w, h);
     camera.updateProjectionMatrix();
-    if (loaded && preview?.onSize) {
+    if (plate && loaded) {
+      draw();
+    } else if (loaded && preview?.onSize) {
       // Keep a close-up or a manually chosen angle when the comparison layout changes.
       const [, , distance, fit] = model.view;
       const radius = Math.max(distance, fit / camera.aspect);
@@ -172,9 +186,19 @@ export function createMiniature(host: HTMLElement, model: Model, status: (value:
     figure.position.sub(bounds.getCenter(new THREE.Vector3())).multiplyScalar(scale);
     figure.scale.multiplyScalar(scale);
     let triangles = 0;
+    let radiusSq = 0;
+    const vertex = new THREE.Vector3();
+    if (plate) figure.updateMatrixWorld(true);
     figure.traverse((node) => {
       if (node instanceof THREE.Mesh) {
         triangles += (node.geometry.index?.count ?? node.geometry.attributes.position.count) / 3;
+        if (plate) {
+          const positions = node.geometry.getAttribute("position");
+          for (let i = 0; i < positions.count; i++) {
+            vertex.fromBufferAttribute(positions, i).applyMatrix4(node.matrixWorld);
+            radiusSq = Math.max(radiusSq, vertex.x ** 2 + vertex.z ** 2);
+          }
+        }
         node.castShadow = !node.material.transparent;
         node.receiveShadow = true;
       }
@@ -186,21 +210,32 @@ export function createMiniature(host: HTMLElement, model: Model, status: (value:
       if (disposed) return;
       disposePotion = createPotion(figure, canvas, draw);
     }
-    // A shadow catcher and two brass rings keep the sculpt grounded at any scale.
-    const floor = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.ShadowMaterial({ opacity: 0.38 }));
-    floor.rotation.x = -Math.PI / 2;
-    floor.position.y = -height / 2 - 0.005;
-    floor.receiveShadow = true;
-    scene.add(floor);
-    const ringRadius = Math.max(0.54, Math.max(width, depth) * (model.chapter === "bestiary" ? 0.41 : 0.47));
-    for (const radius of [ringRadius, ringRadius + 0.042]) {
-      const ring = new THREE.Mesh(
-        new THREE.RingGeometry(radius, radius + 0.006, 120),
-        new THREE.MeshBasicMaterial({ color: 0xd4af6a, side: THREE.DoubleSide, transparent: true, opacity: 0.62 }),
-      );
-      ring.position.y = floor.position.y + 0.002;
-      ring.rotation.x = -Math.PI / 2;
-      scene.add(ring);
+    if (plate) {
+      // Reserve the model's complete swept width. Rotating never rescales a figure.
+      const halfWidth = Math.sqrt(radiusSq);
+      plate.left = -halfWidth;
+      plate.right = halfWidth;
+      plate.top = height / 2;
+      plate.bottom = -height / 2;
+      plate.updateProjectionMatrix();
+      preview?.onScaleAspect?.((2 * halfWidth) / height);
+    } else {
+      // A shadow catcher and two brass rings keep the sculpt grounded at any scale.
+      const floor = new THREE.Mesh(new THREE.PlaneGeometry(7, 7), new THREE.ShadowMaterial({ opacity: 0.38 }));
+      floor.rotation.x = -Math.PI / 2;
+      floor.position.y = -height / 2 - 0.005;
+      floor.receiveShadow = true;
+      scene.add(floor);
+      const ringRadius = Math.max(0.54, Math.max(width, depth) * (model.chapter === "bestiary" ? 0.41 : 0.47));
+      for (const radius of [ringRadius, ringRadius + 0.042]) {
+        const ring = new THREE.Mesh(
+          new THREE.RingGeometry(radius, radius + 0.006, 120),
+          new THREE.MeshBasicMaterial({ color: 0xd4af6a, side: THREE.DoubleSide, transparent: true, opacity: 0.62 }),
+        );
+        ring.position.y = floor.position.y + 0.002;
+        ring.rotation.x = -Math.PI / 2;
+        scene.add(ring);
+      }
     }
     loaded = true;
     reset();

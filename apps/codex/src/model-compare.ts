@@ -5,13 +5,14 @@ import { findModel, models } from "../../../packages/codex/src/models";
 import { artFor } from "@dnd/assets";
 
 const batches = [
+  { title: "Raiding party", ids: ["kobold", "orc", "hobgoblin", "bugbear", "gnoll", "bandit", "bandit-captain", "guard"] },
   { title: "Shared beast forms", ids: ["bat", "boar", "tiger", "dire-wolf", "panther", "black-bear"] },
   { title: "First encounters", ids: ["goblin", "skeleton", "giant-rat", "brown-bear", "giant-spider", "owlbear"] },
 ];
 const previous = models.filter(m => m.chapter === "bestiary" && !batches.some(group => group.ids.includes(m.id)));
 batches.push({ title: "Earlier models", ids: previous.map(m => m.id) });
 const requested = new URLSearchParams(location.search).get("model") ?? "";
-const model = findModel("bestiary", requested) ?? findModel("bestiary", "bat")!;
+const model = findModel("bestiary", requested) ?? findModel("bestiary", "kobold")!;
 const { assetId: id, name } = model;
 document.title = `${name} · Full quality and Pages preview`;
 document.querySelector("h1")!.textContent = name;
