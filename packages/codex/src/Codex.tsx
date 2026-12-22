@@ -2,13 +2,14 @@ import { createContext, Fragment, type MouseEvent, useCallback, useContext, useE
 import type { ClassData, ItemData, MagicItemData, MonsterData, RaceData, SpellData } from "@dnd/shared";
 import { ABILITIES } from "@dnd/shared";
 import { artFor, isArt, RARITY_COLOURS, silhouetteType } from "@dnd/assets";
+import { CreatureMark, FilterMark, Price, SchoolMark, SizeMark, WeightMark } from "./Marks";
 import { ART_KIND, listShowsArt } from "./art";
 import {
-  CLASS_GUIDE, CLASS_KITS, CLASSES, COMPLEXITY_LABELS, CONDITION_TEXT, DAMAGE_TYPE_TEXT, MONSTERS, PREMADE_HEROES, RACE_ABILITY_CHOICES, RACE_EXTRA_LANGUAGES, RACE_GUIDE, SPELLS,
+  CLASS_GUIDE, CLASS_KITS, CLASSES, COMPLEXITY_LABELS, CONDITION_TEXT, DAMAGE_TYPE_TEXT, PREMADE_HEROES, RACE_ABILITY_CHOICES, RACE_EXTRA_LANGUAGES, RACE_GUIDE, SPELLS,
   STARTING_GOLD, WEAPON_PROPERTY_TEXT, WEAPON_SPECIAL_TEXT,
 } from "@dnd/data";
 import {
-  ARMORY_ITEMS, cap, chapterName, classById, RACE_ENTRIES, raceById, rarityLabel, type ArmoryItem, costLabel, crLabel, entry, entryFacts, isSpellcasting, itemById, itemForAction, itemKind, linkRules, monsterById, ordinal, searchCodex, spellById, spellKind,
+  cap, chapterName, classById, RACE_ENTRIES, raceById, rarityLabel, type ArmoryItem, crLabel, entry, entryFacts, isSpellcasting, itemById, itemForAction, itemKind, linkRules, monsterById, ordinal, searchCodex, spellById, spellKind,
   type Hit,
 } from "./entries";
 import {
@@ -114,6 +115,37 @@ const nameOf = (r: Recent) => entry(r.chapter, r.id)?.name ?? r.id;
 
 /* ---------------- The Codex ---------------- */
 
+const illustration: Record<CodexChapter, { numeral: string; subject: string; id: string; introduction: string }> = {
+  bestiary: { numeral: "I", subject: "Creature", id: "ancient-red-dragon", introduction: "A wolf leaves tracks in the snow. A dragon leaves a valley of ash. Here dwell the creatures an adventurer might meet between the two." },
+  spells: { numeral: "II", subject: "Spell", id: "meteor-swarm", introduction: "A word can light a candle, mend a wound, or call fire from the heavens. Take care with the last syllable." },
+  armory: { numeral: "III", subject: "Item", id: "vorpal-sword", introduction: "Every adventurer remembers a first blade. The wise ones also remember to pack a coil of rope and a spare torch." },
+  classes: { numeral: "IV", subject: "Class", id: "paladin", introduction: "An oath sworn at dawn, a bargain struck at dusk, a lifetime spent among books. Each path gives a hero different gifts." },
+  races: { numeral: "V", subject: "Race", id: "dragonborn", introduction: "Before the first adventure comes a home, a language, and a people. Discover the traits each hero brings to the party." },
+};
+
+const symbols = {
+  die: "M12 1 22 6.5V17.5L12 23 2 17.5V6.5Z M12 1V6L6.5 15H17.5L12 6 2 6.5 6.5 15 2 17.5M12 6 22 6.5 17.5 15 22 17.5M6.5 15 12 23 17.5 15",
+  search: "M17 10a7 7 0 1 1-14 0 7 7 0 0 1 14 0Zm-2 5 6 6",
+  light: "M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2",
+  dark: "M20 15A9 9 0 0 1 9 4a9 9 0 1 0 11 11Z",
+  system: "M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M12 2v20a10 10 0 0 0 0-20",
+  list: "M4 6h1m4 0h11M4 12h1m4 0h11M4 18h1m4 0h11",
+  cards: "M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z",
+  filters: "M3 7h4m4 0h10M3 17h10m4 0h4M11 7a2 2 0 1 1-4 0 2 2 0 1 1 4 0M17 17a2 2 0 1 1-4 0 2 2 0 1 1 4 0",
+};
+function Glyph({ name }: { name: keyof typeof symbols }) {
+  return <svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={name === "die" ? 1 : 1.6} strokeLinecap="round" strokeLinejoin="round"><path d={symbols[name]} /></svg>;
+}
+
+function Flourish() {
+  return (
+    <svg className="flourish" aria-hidden="true" viewBox="0 0 300 24" fill="currentColor">
+      <path d="M0 12 114 10 123 12 114 14ZM300 12 186 10 177 12 186 14ZM145 12l5-6 5 6-5 6Z" />
+      <path fill="none" stroke="currentColor" strokeWidth="1.35" d="M116 12q18 0 22-7l12 6 12-6q4 7 22 7-18 0-22 7l-12-6-12 6q-4-7-22-7Zm23 0 11-11 11 11-11 11Z" />
+    </svg>
+  );
+}
+
 export function Codex({
   onClose, initialTab = "bestiary", footer, defaultTheme = "system",
 }: { onClose?: (() => void) | undefined; initialTab?: CodexTab | undefined; footer?: ReactNode; defaultTheme?: CodexTheme | undefined }) {
@@ -172,7 +204,6 @@ export function Codex({
     return () => removeEventListener("keydown", on);
   }, []);
 
-  const counts: Record<CodexChapter, number> = { bestiary: MONSTERS.length, spells: SPELLS.length, armory: ARMORY_ITEMS.length, classes: CLASSES.length, races: RACE_ENTRIES.length };
   const chapterProps = (chapter: CodexChapter) => ({
     selectedId: route.chapter === chapter ? route.id : null,
     recent,
@@ -183,46 +214,30 @@ export function Codex({
   });
   return (
     <LinkContext.Provider value={linkTo}>
-      <div className="codex-theme h-full bg-slate-900 text-stone-200" data-codex-theme={theme}>
-      <div className="mx-auto flex h-full max-w-[96rem] flex-col p-3 sm:p-4">
-        <h1 className="sr-only">Codex</h1>
-        <div className="mb-3 flex flex-wrap items-center gap-2 sm:gap-3">
-          <nav className="flex max-w-full flex-wrap gap-1 rounded-md border border-slate-700 p-1" aria-label="Codex chapters">
+      <div className="codex-theme rulebook h-full bg-slate-900 text-stone-200" data-codex-theme={theme}>
+      <div className="binding-shell">
+        <header className="binding">
+          <h1><Glyph name="die" /> SRD Codex</h1>
+          <nav aria-label="Codex chapters">
             {CODEX_CHAPTERS.map((c) => (
-              <a
-                key={c.id}
-                href={linkTo(c.id)}
-                aria-current={route.chapter === c.id ? "page" : undefined}
-                className={`codex-tap font-display inline-flex items-center rounded px-3 py-1.5 text-sm no-underline sm:px-4 ${route.chapter === c.id ? "bg-ember text-white" : "text-stone-300 hover:bg-slate-700"}`}
-              >
+              <a key={c.id} href={linkTo(c.id)} aria-current={route.chapter === c.id ? "page" : undefined}>
                 {c.name}
-                {/* The counts don't fit beside the chapter names on a phone. */}
-                <span className="ml-1.5 hidden text-[11px] sm:inline">{counts[c.id]}</span>
               </a>
             ))}
           </nav>
-          <button
-            className="codex-tap flex min-w-[14rem] flex-1 items-center justify-between gap-3 rounded-md border border-slate-600 bg-slate-800 px-3 py-1.5 text-left text-sm text-stone-400 hover:border-ember-light"
-            onClick={() => setSearching(true)}
-            aria-keyshortcuts="/ Control+K"
-          >
-            <span className="truncate">Search the Codex</span>
-            <kbd className="hidden rounded border border-slate-600 px-1.5 text-[11px] text-stone-400 sm:inline">/</kbd>
+          <button className="book-search" onClick={() => setSearching(true)} aria-label="Search the Codex" aria-keyshortcuts="/ Control+K">
+            <Glyph name="search" /><span>Search the Codex</span><kbd>/</kbd>
           </button>
-          <label className="flex items-center gap-1 text-xs text-stone-400">
-            Theme
-            <select className="codex-tap rounded border border-slate-600 bg-slate-800 px-1 py-0.5 text-stone-200" value={theme} onChange={(e) => changeTheme(e.target.value as CodexTheme)}>
-              <option value="system">As the system</option>
+          <label className="book-theme" title="Reading theme">
+            <Glyph name={theme} />
+            <select aria-label="Reading theme" value={theme} onChange={(e) => changeTheme(e.target.value as CodexTheme)}>
+              <option value="system">System theme</option>
               <option value="dark">Dark</option>
               <option value="light">Light</option>
             </select>
           </label>
-          {onClose && (
-            <button className="btn-ghost codex-tap" onClick={onClose}>
-              Close codex
-            </button>
-          )}
-        </div>
+          {onClose && <button className="btn-ghost codex-tap" onClick={onClose}>Close codex</button>}
+        </header>
         <div className="min-h-0 flex-1">
           {/* Every chapter stays mounted, each with its own scroll position. */}
           {CODEX_CHAPTERS.map(({ id }) => {
@@ -303,6 +318,7 @@ function SearchDialog({ recent, onClose, linkTo }: { recent: Recent[]; onClose: 
           placeholder="Search monsters, spells, items, classes and races"
           value={q}
           onChange={(e) => setQ(e.target.value)}
+          aria-label="Search the Codex"
           role="combobox"
           aria-expanded={flat.length > 0}
           aria-controls={listId}
@@ -329,7 +345,7 @@ function SearchDialog({ recent, onClose, linkTo }: { recent: Recent[]; onClose: 
                     onClick={() => open(i)}
                   >
                     <span>{h.name}</span>
-                    <span className="whitespace-nowrap text-xs text-stone-500">{h.facts}</span>
+                    <span className="whitespace-nowrap text-xs text-stone-500"><IllustratedFacts chapter={h.chapter} id={h.id} text={h.facts} /></span>
                   </div>
                 );
               })}
@@ -414,7 +430,7 @@ function ItemPreview({ i }: { i: ArmoryItem }) {
     <>
       <b className="codex-preview-title">{i.name}</b>
       <i>
-        {itemKind(i)} · {costLabel(i.costGp)}
+        {itemKind(i)} · <Price gp={i.costGp} />
       </i>
       {i.kind === "weapon" && (
         <span className="codex-preview-facts">
@@ -479,23 +495,45 @@ export interface ChapterProps {
 
 type Entry = MonsterData | SpellData | ArmoryItem | ClassData | RaceData;
 
+/** Full facts for search results, cards and the illustrated chapter index. */
+function IllustratedFacts({ chapter, id, text }: { chapter: CodexChapter; id: string; text?: string }) {
+  const label = text ?? entryFacts(chapter, id);
+  if (chapter === "bestiary") {
+    const m = monsterById.get(id)!;
+    return <>CR {crLabel(m.cr)} · <CreatureMark type={m.type} />{cap(m.size)} {m.type}</>;
+  }
+  if (chapter === "armory") {
+    const item = itemById.get(id)!;
+    if (item.kind !== "magic") return <>{itemKind(item)} · <Price gp={item.costGp} /></>;
+  }
+  if (chapter === "spells") return <><SchoolMark school={spellById.get(id)!.school} />{label}</>;
+  if (chapter === "races") return <><SizeMark size={raceById.get(id)!.size} />{label}</>;
+  return label;
+}
+
 /** The short line beside an entry in the list, leaving out what its group heading already says. */
-function rowFacts(chapter: CodexChapter, sort: string, e: Entry): string {
+function rowFacts(chapter: CodexChapter, sort: string, e: Entry): ReactNode {
   if (chapter === "classes") return sort === "hd" ? (CLASS_GUIDE[e.id]?.role ?? "") : entryFacts(chapter, e.id);
-  if (chapter === "races") return sort === "speed" ? cap((e as RaceData).size) : entryFacts(chapter, e.id);
+  if (chapter === "races") {
+    const size = (e as RaceData).size;
+    return <><SizeMark size={size} />{sort === "speed" ? cap(size) : entryFacts(chapter, e.id)}</>;
+  }
   if (chapter === "bestiary") {
     const m = e as MonsterData;
-    return sort === "cr" ? `${cap(m.size)} ${m.type}` : sort === "type" ? `CR ${crLabel(m.cr)}` : `CR ${crLabel(m.cr)} · ${m.type}`;
+    if (sort === "type") return `CR ${crLabel(m.cr)}`;
+    return <><CreatureMark type={m.type} />{sort === "cr" ? cap(m.size) : `CR ${crLabel(m.cr)} ·`} {m.type}</>;
   }
   if (chapter === "spells") {
     const s = e as SpellData;
     const marks = `${s.concentration ? " · C" : ""}${s.ritual ? " · R" : ""}`;
-    return sort === "level" ? `${cap(s.school)}${marks}` : sort === "school" ? `${s.level === 0 ? "Cantrip" : ordinal(s.level)}${marks}` : `${s.level === 0 ? "Cantrip" : ordinal(s.level)} ${s.school}${marks}`;
+    const level = s.level === 0 ? "Cantrip" : ordinal(s.level);
+    if (sort === "school") return level + marks;
+    return <><SchoolMark school={s.school} />{sort === "level" ? cap(s.school) : `${level} ${s.school}`}{marks}</>;
   }
   const i = e as ArmoryItem;
   // A magic item says what its heading doesn't: its rarity under a type, its type under a rarity.
   if (i.kind === "magic") return sort === "kind" ? cap(rarityLabel(i)) : sort === "rarity" ? cap(i.type) : itemKind(i);
-  return sort === "weight" ? `${i.weight} lb.` : costLabel(i.costGp);
+  return sort === "weight" ? <><WeightMark />{i.weight} lb.</> : <Price gp={i.costGp} />;
 }
 
 function ChapterBrowser<T extends Entry>({
@@ -539,6 +577,9 @@ function ChapterBrowser<T extends Entry>({
   const mine = recent.filter((r) => r.chapter === chapter).slice(0, 6);
   const c = CODEX_CHAPTERS.find((x) => x.id === chapter)!;
   const noun = c.noun;
+  const position = selected ? items.findIndex((it) => it.id === selected) : -1;
+  const previous = position > 0 ? items[position - 1] : undefined;
+  const next = position >= 0 ? items[position + 1] : undefined;
   // One row is in the Tab order (the open entry, else the last one, else the first); arrow keys move between rows.
   const has = (id: string | null | undefined) => !!id && items.some((it) => it.id === id);
   const tabbable = has(selected) ? selected : has(last.current) ? last.current : items[0]?.id;
@@ -561,10 +602,16 @@ function ChapterBrowser<T extends Entry>({
 
   return (
     // On a phone the list and the page are separate screens: the page, once an entry is open.
-    <div className="grid h-full grid-cols-1 gap-4 md:grid-cols-[320px_1fr]">
-      <section aria-label={`${c.name}: ${noun}`} className={`${selected ? "hidden md:flex" : "flex"} min-h-0 flex-col rounded-lg border border-slate-700 bg-slate-800`}>
+    <div className="open-book grid h-full grid-cols-1 md:grid-cols-[320px_1fr]">
+      <section aria-label={`${c.name}: ${noun}`} className={`${selected ? "hidden md:flex" : "flex"} book-index min-h-0 flex-col bg-slate-800`}>
+        <h2 className="index-heading">
+          <span>{illustration[chapter].subject} Index</span>
+          <a className="index-plate md:hidden" href={linkTo(chapter, illustration[chapter].id)} aria-label={nameOf({ chapter, id: illustration[chapter].id })}>
+            <ArtSlot chapter={chapter} id={illustration[chapter].id} size="thumb" />
+          </a>
+        </h2>
         <FilterBar spec={spec} state={state} onChange={setState} count={items.length} noun={noun} view={shown} onView={setShown} />
-        <div ref={list} className="scrollbar-thin min-h-0 flex-1 overflow-y-auto" onKeyDown={onListKey}>
+        <div ref={list} className="index-list scrollbar-thin min-h-0 flex-1 overflow-y-auto" onKeyDown={onListKey}>
           {shown === "cards" ? (
             <div className="grid grid-cols-2 gap-2 p-2">
               {items.map((it) => (
@@ -579,14 +626,16 @@ function ChapterBrowser<T extends Entry>({
                   <ArtSlot chapter={chapter} id={it.id} size="thumb" />
                   <span className="mt-1 font-semibold leading-tight">{it.name}</span>
                   {/* Cards have no group headings, so they say everything (the Armory's long kinds stay short). */}
-                  <span className="text-[11px] text-stone-500">{chapter === "armory" && (it as ArmoryItem).kind !== "magic" ? rowFacts(chapter, state.sort, it) : entryFacts(chapter, it.id)}</span>
+                  <span className="text-[11px] text-stone-500">{chapter === "armory" && (it as ArmoryItem).kind !== "magic" ? rowFacts(chapter, state.sort, it) : <IllustratedFacts chapter={chapter} id={it.id} />}</span>
                 </a>
               ))}
             </div>
           ) : (
             groups.map(([g, rows]) => (
               <div key={g}>
-                {g && <div className="sticky top-0 z-10 bg-slate-800 px-3 py-1 font-display text-[11px] uppercase tracking-wider text-ember-light">{g}</div>}
+                {g && <div className="index-group sticky top-0 z-10 bg-slate-800 px-3 py-1 font-display text-[11px] uppercase tracking-wider text-ember-light">
+                  <FilterMark chapter={chapter} field={state.sort} value={g} />{g}
+                </div>}
                 {rows.map((it) => (
                   <a
                     key={it.id}
@@ -622,11 +671,16 @@ function ChapterBrowser<T extends Entry>({
         className={`${selected ? "" : "hidden md:block"} codex-page-area scrollbar-thin min-h-0 overflow-y-auto`}
       >
         {selected && (
-          <a href={linkTo(chapter)} className="codex-tap mb-2 inline-flex items-center gap-1 text-sm font-semibold text-ember-light no-underline md:hidden">
-            <span aria-hidden="true">←</span> Back to the {c.name}
-          </a>
+          <div className="running-head">
+            <a href={linkTo(chapter)}><span aria-hidden="true">←</span> {c.name}</a>
+            <span>Chapter {illustration[chapter].numeral}</span>
+            <div>
+              {previous && <a href={linkTo(chapter, previous.id)} title={previous.name} aria-label={`Previous entry, ${previous.name}`}>‹</a>}
+              {next && <a href={linkTo(chapter, next.id)} title={next.name} aria-label={`Next entry, ${next.name}`}>›</a>}
+            </div>
+          </div>
         )}
-        {selected ? render(selected) : <Landing chapter={chapter} count={spec.items.length} recent={mine} />}
+        {selected ? render(selected) : <Landing chapter={chapter} recent={mine} />}
       </section>
     </div>
   );
@@ -670,9 +724,12 @@ function FilterBar<T extends Entry>({
   }
 
   return (
-    <div className="space-y-2 border-b border-slate-700 p-3">
-      <input className="input codex-tap" value={state.q} onChange={(e) => onChange({ ...state, q: e.target.value })} placeholder={`Filter ${noun} by name`} aria-label={`Filter ${noun} by name`} />
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick filters">
+    <div className="book-filters scrollbar-thin space-y-2">
+      <div className="index-field">
+        <Glyph name="search" />
+        <input className="input codex-tap" value={state.q} onChange={(e) => onChange({ ...state, q: e.target.value })} placeholder={`Filter ${noun} by name`} aria-label={`Filter ${noun} by name`} />
+      </div>
+      <div className="flex flex-wrap gap-1.5" role="group" aria-label="Quick filters" data-quick={spec.chapter}>
         {crs?.bands.map((b) => {
           const on = !!state.cr && state.cr[0] === b.min && state.cr[1] === Math.max(...crs.values.filter((v) => v <= b.max));
           const hi = Math.max(...crs.values.filter((v) => v <= b.max));
@@ -685,16 +742,16 @@ function FilterBar<T extends Entry>({
         {quick.flatMap((d) =>
           d.options.map((o) => (
             <Chip key={`${d.key}-${o.value}`} on={state.picks[d.key]?.includes(o.value) ?? false} onClick={() => pick(d.key, o.value)}>
-              {o.label}
+              <FilterMark chapter={spec.chapter} field={d.key} value={o.value} />{o.label}
             </Chip>
           )),
         )}
       </div>
-      <button type="button" className="codex-tap text-xs text-ember-light underline" aria-expanded={more} aria-controls={panelId} onClick={() => setMore((m) => !m)}>
-        {more ? "Fewer filters" : "More filters"}
+      <button type="button" className="codex-tap filter-toggle" aria-expanded={more} aria-controls={panelId} onClick={() => setMore((m) => !m)}>
+        <Glyph name="filters" /> {more ? "Fewer filters" : "More filters"}
       </button>
       {more && (
-        <div id={panelId} className="scrollbar-thin max-h-[40vh] space-y-2.5 overflow-y-auto rounded-md border border-slate-700 bg-slate-900/50 p-2.5">
+        <div id={panelId} className="space-y-2.5 rounded-md border border-slate-700 bg-slate-900/50 p-2.5">
           {crs && (
             <div className="flex flex-wrap items-center gap-2 text-xs text-stone-300" role="group" aria-label="Challenge rating">
               <span className="w-full font-display text-[11px] uppercase tracking-wider text-stone-400">Challenge</span>
@@ -744,7 +801,7 @@ function FilterBar<T extends Entry>({
               <div className="flex flex-wrap gap-1.5">
                 {d.options.map((o) => (
                   <Chip key={o.value} on={state.picks[d.key]?.includes(o.value) ?? false} onClick={() => pick(d.key, o.value)}>
-                    {o.label}
+                    <FilterMark chapter={spec.chapter} field={d.key} value={o.value} />{o.label}
                   </Chip>
                 ))}
               </div>
@@ -761,9 +818,9 @@ function FilterBar<T extends Entry>({
           ))}
         </div>
       )}
-      <div className="flex flex-wrap items-center gap-2 text-xs text-stone-400">
+      <div className="index-tools flex flex-wrap items-center gap-2 text-xs text-stone-400">
         <span aria-live="polite">
-          {count} {count === 1 ? noun.replace(/s$/, "") : noun}
+          {count} {count === 1 ? illustration[spec.chapter].subject.toLowerCase() : noun}
         </span>
         {n > 0 && (
           <button type="button" className="codex-tap text-ember-light underline" onClick={() => onChange({ ...state, q: "", picks: {}, cr: null })}>
@@ -772,7 +829,7 @@ function FilterBar<T extends Entry>({
         )}
         <span className="flex-1" />
         <label className="flex items-center gap-1">
-          Sort
+          <span className="sr-only">Sort</span>
           <select className="codex-tap rounded border border-slate-600 bg-slate-800 px-1 py-0.5 text-stone-200" value={state.sort} onChange={(e) => onChange({ ...state, sort: e.target.value })}>
             {spec.sorts.map((s) => (
               <option key={s.value} value={s.value}>
@@ -783,8 +840,8 @@ function FilterBar<T extends Entry>({
         </label>
         <div className="flex overflow-hidden rounded border border-slate-600" role="group" aria-label="View">
           {(["list", "cards"] as const).map((v) => (
-            <button key={v} type="button" aria-pressed={view === v} onClick={() => onView(v)} className={`codex-tap px-2 py-0.5 ${view === v ? "bg-slate-600 text-stone-100" : "text-stone-400"}`}>
-              {v === "list" ? "List" : "Cards"}
+            <button key={v} type="button" aria-label={v === "list" ? "List" : "Cards"} title={v === "list" ? "List" : "Cards"} aria-pressed={view === v} onClick={() => onView(v)} className={`codex-tap px-2 py-0.5 ${view === v ? "bg-slate-600 text-stone-100" : "text-stone-400"}`}>
+              <Glyph name={v} />
             </button>
           ))}
         </div>
@@ -817,7 +874,7 @@ function Note({ title, children }: { title: string; children: ReactNode }) {
 }
 
 /** Entries named in a note, each with its short facts, and how many more there are. */
-function NoteLinks<T extends { id: string; name: string }>({ chapter, entries, facts, limit = 6 }: { chapter: CodexChapter; entries: readonly T[]; facts: (e: T) => string; limit?: number }) {
+function NoteLinks<T extends { id: string; name: string }>({ chapter, entries, facts, limit = 6 }: { chapter: CodexChapter; entries: readonly T[]; facts: (e: T) => ReactNode; limit?: number }) {
   const linkTo = useContext(LinkContext);
   return (
     <ul className="flex flex-col gap-1">
@@ -863,7 +920,17 @@ function ArtSlot({ chapter, id, size, name: shown }: { chapter: CodexChapter; id
   if (isArt(art)) {
     return size === "page" ? (
       <div className="codex-art codex-art-page has-art">
-        <img src={art.src} alt={art.alt} loading="lazy" decoding="async" />
+        <img
+          src={art.src} alt={art.alt} loading="lazy" decoding="async"
+          onError={({ currentTarget }) => {
+            // On first opening a page offline, only its thumbnail may be cached.
+            const thumb = artFor(ART_KIND[chapter], id, "thumb", hint);
+            if (isArt(thumb) && currentTarget.getAttribute("src") !== thumb.src) {
+              currentTarget.src = thumb.src;
+              currentTarget.alt = thumb.alt;
+            }
+          }}
+        />
         {pip}
         {art.ai && <span className="codex-art-caption">AI-generated illustration</span>}
       </div>
@@ -915,15 +982,6 @@ function RowArt({ chapter, id }: { chapter: CodexChapter; id: string }) {
       <RarityPip chapter={chapter} id={id} />
     </span>
   );
-}
-
-/**
- * A school of magic's mark (DAG-73), beside the school's name: decorative, since the name says it.
- * Nothing when the school has no mark (the single-file build carries no pictures).
- */
-function SchoolMark({ school }: { school: string }) {
-  const art = artFor("school", school, "thumb");
-  return isArt(art) ? <img className="codex-school-mark" src={art.src} alt="" aria-hidden="true" loading="lazy" decoding="async" /> : null;
 }
 
 /**
@@ -1024,44 +1082,51 @@ const filtered = <T extends { id: string; name: string }>(spec: ChapterSpec<T>, 
 const facts = {
   monster: (m: MonsterData) => `CR ${crLabel(m.cr)}`,
   spell: (s: SpellData) => (s.level === 0 ? "Cantrip" : ordinal(s.level)),
-  item: (i: ArmoryItem) => (i.kind === "magic" ? cap(rarityLabel(i)) : costLabel(i.costGp)),
+  item: (i: ArmoryItem) => (i.kind === "magic" ? cap(rarityLabel(i)) : <Price gp={i.costGp} />),
 };
 
 /* ---------------- Landing: a way into each chapter ---------------- */
 
-function Landing({ chapter, count, recent }: { chapter: CodexChapter; count: number; recent: Recent[] }) {
+function Landing({ chapter, recent }: { chapter: CodexChapter; recent: Recent[] }) {
   const linkTo = useContext(LinkContext);
   const c = CODEX_CHAPTERS.find((x) => x.id === chapter)!;
+  const plate = illustration[chapter];
   const featured = FEATURED[chapter].filter((id) => entry(chapter, id));
   return (
-    <div className="mx-auto max-w-4xl px-1 pb-6 text-stone-300">
-      <h2 className="font-display text-3xl text-stone-100">{c.name}</h2>
-      <p className="mb-6 mt-1 max-w-2xl text-stone-400">
-        {count} {c.noun} from the SRD 5.1. Pick one from the list, narrow the list with its filters, or press{" "}
-        <kbd className="rounded border border-slate-600 px-1.5 text-[11px]">/</kbd> to search every chapter.
-      </p>
-      <h3 className="mb-2 font-display text-[11px] uppercase tracking-wider text-ember-light">Good places to start</h3>
-      <div className="grid grid-cols-[repeat(auto-fill,minmax(9.5rem,1fr))] gap-3">
+    <div className="chapter-opening">
+      <div className="frontispiece">
+        <div className="chapter-copy">
+          <div className="running-title">Chapter {plate.numeral}</div>
+          <h2>{c.name}</h2>
+          <Flourish />
+          <p>{plate.introduction}</p>
+          <a className="plate-link" href={linkTo(chapter, plate.id)}>
+            {nameOf({ chapter, id: plate.id })} <span aria-hidden="true">→</span>
+          </a>
+        </div>
+        <a className="chapter-art" href={linkTo(chapter, plate.id)} tabIndex={-1} aria-label={nameOf({ chapter, id: plate.id })}>
+          <ArtSlot chapter={chapter} id={plate.id} size="page" />
+        </a>
+      </div>
+      {recent.length > 0 && (
+        <section className="book-recent">
+          <h3>Recently opened</h3>
+          {recent.map((r) => <a key={r.id} href={linkTo(r.chapter, r.id)}>{nameOf(r)}</a>)}
+        </section>
+      )}
+      <h3 className="book-heading">Featured {c.noun}</h3>
+      <div className="book-features">
         {featured.map((id) => (
-          <a key={id} href={linkTo(chapter, id)} className="flex flex-col gap-1 rounded-lg border border-slate-700 bg-slate-800 p-2 no-underline hover:border-ember-light">
+          <a key={id} href={linkTo(chapter, id)}>
             <ArtSlot chapter={chapter} id={id} size="thumb" />
-            <span className="font-semibold leading-tight text-stone-100">{nameOf({ chapter, id })}</span>
-            <span className="text-[11px] text-stone-500">{entryFacts(chapter, id)}</span>
+            <span>
+              <strong>{nameOf({ chapter, id })}</strong>
+              <small><IllustratedFacts chapter={chapter} id={id} /></small>
+            </span>
           </a>
         ))}
       </div>
-      {recent.length > 0 && (
-        <>
-          <h3 className="mb-2 mt-6 font-display text-[11px] uppercase tracking-wider text-ember-light">Recently opened</h3>
-          <div className="flex flex-wrap gap-1.5">
-            {recent.map((r) => (
-              <TagLink key={r.id} href={linkTo(r.chapter, r.id)}>
-                {nameOf(r)}
-              </TagLink>
-            ))}
-          </div>
-        </>
-      )}
+      <Flourish />
     </div>
   );
 }
@@ -1143,7 +1208,7 @@ export function StatBlock({ m, art = true }: { m: MonsterData; art?: boolean }) 
       <header>
         <h2 className="statblock-title">{m.name}</h2>
         <p className="italic">
-          {cap(m.size)} {m.type}, {m.alignment}
+          <SizeMark size={m.size} />{cap(m.size)} <CreatureMark type={m.type} />{m.type}, {m.alignment}
         </p>
       </header>
       {art && <ArtSlot chapter="bestiary" id={m.id} size="page" />}
@@ -1402,8 +1467,8 @@ export function ItemPage({ i, art = true }: { i: ArmoryItem; art?: boolean }) {
       </header>
       {art && <ArtSlot chapter="armory" id={i.id} size="page" />}
       <dl className="codex-glance" aria-label="At a glance">
-        <Fact label="Cost">{costLabel(i.costGp)}</Fact>
-        <Fact label="Weight">{i.weight ? `${i.weight} lb.` : "—"}</Fact>
+        <Fact label="Cost"><Price gp={i.costGp} /></Fact>
+        <Fact label="Weight"><WeightMark />{i.weight ? `${i.weight} lb.` : "—"}</Fact>
         {i.kind === "weapon" && (
           <Fact label="Damage">
             {damage(i.damage.dice, i.damage.type)}
@@ -1843,7 +1908,7 @@ export function RacePage({ r, art = true }: { r: RaceData; art?: boolean }) {
           {bonuses(r.abilityBonuses)}
           {choice ? <small className="block">and +1 to {NUMBER_WORDS[choice.count]} others of your choice</small> : null}
         </Fact>
-        <Fact label="Size">{cap(r.size)}</Fact>
+        <Fact label="Size"><SizeMark size={r.size} />{cap(r.size)}</Fact>
         <Fact label="Speed">{r.speed} ft.</Fact>
         <Fact label="Darkvision">{r.darkvision ? `${r.darkvision} ft.` : "—"}</Fact>
       </dl>

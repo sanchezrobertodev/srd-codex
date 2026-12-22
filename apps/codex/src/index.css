@@ -1,4 +1,6 @@
-@import url("https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600&family=Crimson+Pro:ital,wght@0,400;0,600;1,400&display=swap");
+@import "@fontsource-variable/cinzel";
+@import "@fontsource-variable/crimson-pro";
+@import "@fontsource-variable/crimson-pro/wght-italic.css";
 @import "tailwindcss";
 @import "@dnd/codex/statblock.css";
 
@@ -44,3 +46,11 @@ body {
 @utility input {
   @apply w-full rounded-md border border-slate-600 bg-slate-800 px-3 py-2 text-stone-100 outline-none focus:border-ember-light;
 }
+
+/* Use the same typefaces on the first visit and when reading offline. */
+#root {
+  --font-display: "Cinzel Variable", "Palatino Linotype", Georgia, serif;
+  --font-body: "Crimson Pro Variable", Georgia, serif;
+  font-family: var(--font-body);
+}
+#root > main { height: 100dvh; }

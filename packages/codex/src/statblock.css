@@ -1,3 +1,5 @@
+@import "./book.css";
+
 /*
  * Rulebook-style stat block: parchment page with the classic tapered rules.
  * Plain CSS on purpose so any consumer can import it; the colors and fonts fall back to the

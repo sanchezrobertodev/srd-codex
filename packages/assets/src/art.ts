@@ -208,9 +208,17 @@ export function artFor(kind: ArtKind, id: string, size: ArtSize, hint: ArtHint =
   return null;
 }
 
-/** Where an entity's stand-in silhouette would be: a monster's by creature type, a class's emblem. */
+function creatureIconPath(type: string) {
+  return `files/icons/creature-types/${type.toLowerCase()}.svg`;
+}
+
+/** A type's emblem, independent of whether an individual creature has full artwork. */
+export function creatureTypeIcon(type: string): string | undefined {
+  return ICON_URLS[creatureIconPath(silhouetteType(type) ?? type)];
+}
+
 function fallbackPath(kind: ArtKind, id: string, hint: ArtHint): string | undefined {
-  if (kind === "monster" && hint.creatureType) return `files/icons/creature-types/${hint.creatureType.toLowerCase()}.svg`;
+  if (kind === "monster" && hint.creatureType) return creatureIconPath(hint.creatureType);
   if (kind === "class") return `files/icons/classes/${id}.svg`;
   return undefined;
 }
