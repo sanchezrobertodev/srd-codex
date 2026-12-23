@@ -5,6 +5,14 @@ import { fileURLToPath } from "node:url";
 
 const profiles = {
   // Triangle target, colour map edge and normal map edge in pixels.
+  assassin: [98000, 2048, 1536],
+  gladiator: [98000, 2048, 1536],
+  grimlock: [98000, 2048, 1536],
+  duergar: [98000, 2048, 1536],
+  drow: [98000, 2048, 1536],
+  "deep-gnome-svirfneblin": [98000, 2048, 1536],
+  "half-red-dragon-veteran": [98000, 2048, 1536],
+  lizardfolk: [98000, 2048, 1536],
   commoner: [98000, 2048, 1536],
   noble: [98000, 2048, 1536],
   scout: [98000, 2048, 1536],
