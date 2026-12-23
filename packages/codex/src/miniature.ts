@@ -2,6 +2,7 @@ import * as THREE from "three";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/addons/environments/RoomEnvironment.js";
+import { softenGhastVapor } from "./ghast";
 import type { Model } from "./models";
 
 function disposeTree(root: THREE.Object3D) {
@@ -175,6 +176,10 @@ export function createMiniature(host: HTMLElement, model: Model, status: (value:
     if (disposed) {
       disposeTree(figure);
       return;
+    }
+    if (model.id === "ghast") {
+      const mesh = figure.getObjectByProperty("isMesh", true);
+      if (mesh instanceof THREE.Mesh) softenGhastVapor(mesh);
     }
     if (model.facing) figure.rotateY(THREE.MathUtils.degToRad(-model.facing));
     const bounds = new THREE.Box3().setFromObject(figure, true);

@@ -5,6 +5,15 @@ import { fileURLToPath } from "node:url";
 
 const profiles = {
   // Triangle target, colour map edge and normal map edge in pixels.
+  zombie: [98000, 2048, 1536],
+  ghoul: [98000, 2048, 1536],
+  ghast: [98000, 2048, 1536],
+  wight: [98000, 2048, 1536],
+  mummy: [92000, 2048, 1280],
+  "mummy-lord": [98000, 2048, 1536],
+  lich: [98000, 2048, 1536],
+  "vampire-vampire": [98000, 2048, 1536],
+  "vampire-spawn": [98000, 2048, 1536],
   merfolk: [98000, 2048, 1536],
   sahuagin: [98000, 2048, 1536],
   merrow: [98000, 2048, 1536],
