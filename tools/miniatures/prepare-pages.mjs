@@ -5,6 +5,13 @@ import { fileURLToPath } from "node:url";
 
 const profiles = {
   // Triangle target, colour map edge and normal map edge in pixels.
+  acolyte: [98000, 2048, 1536],
+  cultist: [98000, 2048, 1536],
+  "cult-fanatic": [98000, 2048, 1536],
+  priest: [98000, 2048, 1536],
+  mage: [98000, 2048, 1536],
+  archmage: [98000, 2048, 1536],
+  druid: [98000, 2048, 1536],
   kobold: [98000, 2048, 1536],
   orc: [98000, 2048, 1536],
   hobgoblin: [98000, 2048, 1536],

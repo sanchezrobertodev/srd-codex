@@ -32,7 +32,7 @@ Entries are saved in the current browser on this site. Opening the same URL on a
 
 Open **3D** in the toolbar or **View in 3D** on a supported page. Drag to orbit, scroll or pinch to zoom, or choose **Spin**. Choose **Portrait** for a creature or **Detail** for an item to see a close-up. **Reset** restores the starting view. With the model focused, use the arrow keys, +, − and Home. Press Escape to return to the book.
 
-The site loads 28 miniatures on demand. Twenty-four creature models cover 31 Bestiary entries. Alternate forms such as the vampire bat and wereboar share models with the corresponding animals and keep their own stat blocks. The Potion of Healing has moving liquid, reflections and bubbles. Drag to rock the surface. The potion stays still when your device requests reduced motion. The viewer requires WebGL 2. The service worker caches models as you view them. The standalone file omits the viewer. For direct links, use `?model=ancient-red-dragon` or `?homebrew=bestiary`.
+The site loads 35 miniatures on demand. Thirty-one creature models cover 38 Bestiary entries. Alternate forms such as the vampire bat and wereboar share models with the corresponding animals and keep their own stat blocks. The Potion of Healing has moving liquid, reflections and bubbles. Drag to rock the surface. The potion stays still when your device requests reduced motion. The viewer requires WebGL 2. The service worker caches models as you view them. The standalone file omits the viewer. For direct links, use `?model=ancient-red-dragon` or `?homebrew=bestiary`.
 
 ### Compare sizes
 
@@ -46,7 +46,7 @@ The estimates live in `packages/codex/src/scale.ts`. The illustration view measu
 
 To add a miniature, register its chapter, ID and camera views in `packages/codex/src/models.ts`. Put each creature master under `apps/codex/full-models/<entry-id>.glb` and add a profile in `tools/miniatures/prepare-pages.mjs`. Keep the masters backed up separately. Git tracks only the optimized copies and the four item GLBs in `apps/codex/public/models/`.
 
-- The 24 creature models use Tripo Studio H3.5 GLBs with 2K textures generated from their Bestiary illustrations. The Giant Spider has a local repair that adds its missing pair of walking legs. The viewer decodes the compressed meshes and uses the facing angles and camera positions in `models.ts`. Earlier Blender studies remain in `tools/miniatures`.
+- The 31 creature models use Tripo Studio H3.5 GLBs with 2K textures generated from their Bestiary illustrations. The Giant Spider has a local repair that adds its missing pair of walking legs. The viewer decodes the compressed meshes and uses the facing angles and camera positions in `models.ts`. Earlier Blender studies remain in `tools/miniatures`.
 - The four items use Blender 5.2 scripts in `tools/miniatures`. Keep `finish.py` alongside the scripts. Run `blender -b --factory-startup --python-exit-code 1 -P tools/miniatures/treasures.py -- longsword shield potion-of-healing lantern-hooded`. Copy the resulting GLBs from beside the script after review. The glass and elixir material names, bottle dimensions and scale in `treasures.py` are paired with `packages/codex/src/potion.ts`.
 - To reproduce the older Tripo v3.1 comparison models, run `node tools/miniatures/prepare-tripo.mjs input.glb output.glb 142000` from the workspace root. This local step reduces the mesh while keeping the original texture maps. Use a triangle budget of 142000 for the Wolf, 167000 for the Mimic, or 212000 with the additional `--smoke` flag for the dragon’s separate plume.
 
@@ -55,7 +55,7 @@ For optional local comparisons, place an earlier GLB at `apps/codex/original-<en
 ### Compare full and optimized models locally
 
 1. Use Node and FFmpeg with libwebp to generate the public copies from the local masters. Run `node tools/miniatures/prepare-pages.mjs goblin` to update one creature or omit the ID to refresh all of them. This overwrites the selected optimized files.
-2. Run `pnpm dev` and open [the comparison viewer](http://localhost:5175/model-compare.html?model=kobold). Select a creature from any batch in the menu. The development gallery uses full-quality files when available and falls back to the public copies.
+2. Run `pnpm dev` and open [the comparison viewer](http://localhost:5175/model-compare.html?model=acolyte). Select a creature from any batch in the menu. The development gallery uses full-quality files when available and falls back to the public copies.
 3. Choose **Portrait** and rotate either view to inspect the face. Switch between **Full** and **Pages** at the same angle to check small details.
 
 The optimizer reduces a single static Studio mesh with meshoptimizer and preserves UV seams. It encodes colour as WebP and stores normal and material maps as JPEG with full chroma sampling. The 2 MB target applies to each file. The viewer reports file bytes and triangle counts. The comparison tool and local masters stay outside the Pages build.
