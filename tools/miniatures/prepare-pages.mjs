@@ -5,6 +5,14 @@ import { fileURLToPath } from "node:url";
 
 const profiles = {
   // Triangle target, colour map edge and normal map edge in pixels.
+  commoner: [98000, 2048, 1536],
+  noble: [98000, 2048, 1536],
+  scout: [98000, 2048, 1536],
+  spy: [98000, 2048, 1536],
+  thug: [98000, 2048, 1536],
+  veteran: [98000, 2048, 1536],
+  "tribal-warrior": [98000, 2048, 1536],
+  berserker: [98000, 2048, 1536],
   acolyte: [98000, 2048, 1536],
   cultist: [98000, 2048, 1536],
   "cult-fanatic": [98000, 2048, 1536],
