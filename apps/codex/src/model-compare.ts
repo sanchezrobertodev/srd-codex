@@ -5,6 +5,7 @@ import { findModel, models } from "../../../packages/codex/src/models";
 import { artFor } from "@dnd/assets";
 
 const batches = [
+  { title: "Coast and marsh", ids: ["merfolk", "sahuagin", "merrow", "sea-hag", "chuul", "aboleth"] },
   { title: "Underground fighters", ids: ["assassin", "gladiator", "grimlock", "duergar", "drow", "deep-gnome-svirfneblin", "half-red-dragon-veteran", "lizardfolk"] },
   { title: "Town and wilderness", ids: ["commoner", "noble", "scout", "spy", "thug", "veteran", "tribal-warrior", "berserker"] },
   { title: "Tower and temple", ids: ["acolyte", "cultist", "cult-fanatic", "priest", "mage", "archmage", "druid"] },
@@ -15,7 +16,7 @@ const batches = [
 const previous = models.filter(m => m.chapter === "bestiary" && !batches.some(group => group.ids.includes(m.id)));
 batches.push({ title: "Earlier models", ids: previous.map(m => m.id) });
 const requested = new URLSearchParams(location.search).get("model") ?? "";
-const model = findModel("bestiary", requested) ?? findModel("bestiary", "assassin")!;
+const model = findModel("bestiary", requested) ?? findModel("bestiary", "merfolk")!;
 const { assetId: id, name } = model;
 document.title = `${name} · Full quality and Pages preview`;
 document.querySelector("h1")!.textContent = name;

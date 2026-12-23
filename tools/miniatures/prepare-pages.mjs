@@ -5,6 +5,12 @@ import { fileURLToPath } from "node:url";
 
 const profiles = {
   // Triangle target, colour map edge and normal map edge in pixels.
+  merfolk: [98000, 2048, 1536],
+  sahuagin: [98000, 2048, 1536],
+  merrow: [98000, 2048, 1536],
+  "sea-hag": [98000, 2048, 1536],
+  chuul: [98000, 2048, 1536],
+  aboleth: [98000, 2048, 1536],
   assassin: [98000, 2048, 1536],
   gladiator: [98000, 2048, 1536],
   grimlock: [98000, 2048, 1536],
