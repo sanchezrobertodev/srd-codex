@@ -5,6 +5,9 @@ import { fileURLToPath } from "node:url";
 
 const profiles = {
   // Triangle target, colour map edge and normal map edge in pixels.
+  "warhorse-skeleton": [98000, 2048, 1536],
+  "ogre-zombie": [98000, 2048, 1536],
+  "minotaur-skeleton": [98000, 2048, 1536],
   zombie: [98000, 2048, 1536],
   ghoul: [98000, 2048, 1536],
   ghast: [98000, 2048, 1536],
